@@ -75,7 +75,7 @@ namespace Rubble
         // UI
         Canvas canvas; RectTransform canvasRt;
         GameObject hud, titleScreen, resultScreen;
-        TextMeshProUGUI stageText, coinText, pctText, hintText, bannerText, bannerSub, titleBest, titleTap, resTitle, resPct, resCoins, resTap, nameText;
+        TextMeshProUGUI debugText, stageText, coinText, pctText, hintText, bannerText, bannerSub, titleBest, titleTap, resTitle, resPct, resCoins, resTap, nameText;
         RectTransform barFill, pctRt; float barW = 640f;
         Image[] barStars = new Image[3]; Image[] resStars = new Image[3]; Image[] trayIcons = new Image[3];
         bool[] barStarOn = new bool[3];
@@ -115,6 +115,7 @@ namespace Rubble
         {
             I = this;
             Application.targetFrameRate = 60;
+            try { debugInput = Application.absoluteURL != null && Application.absoluteURL.Contains("debug"); } catch { }
             UIKit.Font = font; UIKit.Outline = fontOutline;
             try { best = PlayerPrefs.GetInt("rubble_best", 0); bestStage = PlayerPrefs.GetInt("rubble_stage", 0); } catch { best = 0; }
 
@@ -516,7 +517,7 @@ namespace Rubble
                     if (bot) BotAim(dt);
                     else
                     {
-                        if (pressed) { aiming = true; pressPos = pos; armed = false; }
+                        if (down && !aiming) { aiming = true; pressPos = pos; armed = false; }
                         if (aiming && down)
                         {
                             pull = (pressPos - pos) / Mathf.Max(1f, Screen.height);
@@ -525,7 +526,7 @@ namespace Rubble
                             if (armed && !was) sfx.Stretch();
                             if (armed) SetAimFromPull(pull);
                         }
-                        if (released && aiming)
+                        if (!down && aiming)
                         {
                             aiming = false;
                             if (armed) Fire(); else HideAim();
@@ -561,14 +562,22 @@ namespace Rubble
             UpdateUI(dt);
         }
 
+        public static string inputDebug = "";
         static bool PointerDown(out Vector2 p)
         {
+            bool down = false; p = default; string src = "-";
             var ts = Touchscreen.current;
-            if (ts != null && ts.primaryTouch.press.isPressed) { p = ts.primaryTouch.position.ReadValue(); return true; }
+            if (ts != null && ts.primaryTouch.press.isPressed) { p = ts.primaryTouch.position.ReadValue(); down = true; src = "touch"; }
             var m = Mouse.current;
-            if (m != null && m.leftButton.isPressed) { p = m.position.ReadValue(); return true; }
-            p = default; return false;
+            if (!down && m != null && m.leftButton.isPressed) { p = m.position.ReadValue(); down = true; src = "mouse"; }
+            var pt = Pointer.current;
+            if (!down && pt != null && pt.press.isPressed) { p = pt.position.ReadValue(); down = true; src = "pointer"; }
+            if (debugInput)
+                inputDebug = "src=" + src + " down=" + down + " p=" + p.ToString("0") + " mouse=" + (m != null ? m.position.ReadValue().ToString("0") + (m.leftButton.isPressed ? "D" : "u") : "null") +
+                    " ptr=" + (pt != null ? pt.GetType().Name + pt.position.ReadValue().ToString("0") + (pt.press.isPressed ? "D" : "u") : "null") + " ts=" + (ts != null) + " scr=" + Screen.width + "x" + Screen.height;
+            return down;
         }
+        public static bool debugInput;
 
         void UpdateIntro()
         {
@@ -975,6 +984,8 @@ namespace Rubble
                 trayIcons[i].rectTransform.anchoredPosition = new Vector2(80 + i * 92, 80);
                 UIKit.Img("Shine", trayIcons[i].transform, UIKit.Circle, new Color(1, 1, 1, 0.45f), new Vector2(0.5f, 0.5f), new Vector2(-14, 14), new Vector2(22, 22));
             }
+            debugText = UIKit.Text("Debug", hud.transform, "", 26, Color.white, new Vector2(0.5f, 0f), new Vector2(0, 520), new Vector2(1060, 120), true, TextAlignmentOptions.Center);
+            debugText.textWrappingMode = TextWrappingModes.Normal;
             hintText = UIKit.Text("Hint", hud.transform, "DRAG TO AIM, LET GO TO SMASH", 46, Color.white, new Vector2(0.5f, 0f), new Vector2(0, 420), new Vector2(1000, 70));
 
             bannerText = UIKit.Text("Banner", cgo.transform, "", 120, Hex("#ffd84a"), new Vector2(0.5f, 0.5f), new Vector2(0, 330), new Vector2(1000, 160));
@@ -1078,6 +1089,7 @@ namespace Rubble
                 float s = current ? 1.2f + 0.05f * Mathf.Sin(clock * 6f) : 1f;
                 trayIcons[i].rectTransform.localScale = Vector3.one * s;
             }
+            if (debugInput) debugText.text = inputDebug + "\nstate=" + state + " aiming=" + aiming + " armed=" + armed + " pull=" + pull.ToString("0.000") + " press=" + pressPos.ToString("0");
             bool showHint = state == GameState.Aim && stage == 0 && shotIndex == 0 && !armed && !botAiming;
             hintText.alpha = showHint ? 0.7f + 0.3f * Mathf.Sin(clock * 4f) : 0f;
 
