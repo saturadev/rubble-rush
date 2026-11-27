@@ -46,8 +46,8 @@ More games: https://saturaspace.com/games
 
 ## Model and cost
 
-Claude Opus 5.5, high effort, in Claude Code: about **54 active minutes**, **$9.47** at Anthropic API list prices
-(20,135,547 input tokens incl. cache, 141,045 output tokens). This is an estimate at API prices.
+Claude Opus 5.5, high effort, in Claude Code: about **141 active minutes**, **$14.11** at Anthropic API list prices
+(37,863,235 input tokens incl. cache, 165,563 output tokens). This is an estimate at API prices.
 
 ## Credits
 
